@@ -197,12 +197,17 @@ module REcoM_declarations
     !!------------------------------------------------------------------------------
     !! *** Aggregation  ***
     real(kind=wp) :: AggregationRate ! [1/day] AggregationRate (of nitrogen)
+    real(kind=wp) :: dia_stick       ! [-] diatom stickiness: 1 - nutrient limitation (1 without diatom_mucus)
+    real(kind=wp) :: aggRate2_phy    ! [1/day] Phy, Cocco, Phaeo -> DetZ2 (agg_PD2*DetZ2N), 0 unless agg_to_det2
+    real(kind=wp) :: aggRate2_dia    ! [1/day] diatoms -> DetZ2 (agg_PD2*dia_stick*DetZ2N), 0 unless agg_to_det2
+    real(kind=wp) :: aggRate2_det    ! [1/day] DetN/C/Si/Calc -> DetZ2 (agg_DD2*DetZ2N), 0 unless agg_to_det2
     !!------------------------------------------------------------------------------
     !! *** Calcification  ***
     ! NEW (before it was defined as a fixed value, but now dependent on cocco and T)
     real(kind=wp) :: calc_prod_ratio_cocco
     real(kind=wp) :: calcification
     real(kind=wp) :: calc_loss_agg
+    real(kind=wp) :: calc_loss_agg2  ! [mmolC m-3 day-1] CaCO3 from PhyCalc -> DetZ2Calc (agg_to_det2), 0 otherwise
     real(kind=wp) :: calc_loss_gra
     real(kind=wp) :: calc_diss
     real(kind=wp) :: calc_diss_ben ! NEW DISS
@@ -824,7 +829,14 @@ module recom_config
     real(kind=wp) :: agg_PD = 0.165d0
     ! [m3/(mmol N * day)] Maximum aggregation loss parameter for PhyN and DiaN (plankton)
     real(kind=wp) :: agg_PP = 0.015d0
-    namelist /paaggregation/ agg_PD, agg_PP
+    ! .true.: aggregation with large detritus feeds DetZ2 (needs enable_3zoo2det)
+    logical       :: agg_to_det2 = .false.
+    ! [m3 mmolN-1 d-1] phytoplankton–DetZ2, used only if agg_to_det2
+    real(kind=wp) :: agg_PD2 = 0.165d0
+    ! [m3 mmolN-1 d-1] DetN–DetZ2, used only if agg_to_det2
+    real(kind=wp) :: agg_DD2 = 0.165d0
+
+    namelist /paaggregation/ agg_PD, agg_PP, agg_to_det2, agg_PD2, agg_DD2
     !!------------------------------------------------------------------------------
     !! *** DIN ***
     ! [1/day] Temperature dependent N degradation of extracellular
@@ -1619,6 +1631,18 @@ contains
             end if
 
             call recom_info('please verify your namelist tracer_list against the sequence above')
+        end if
+
+        ! ===========================================================================
+        ! Aggregation with fast-sinking detritus (agg_to_det2, paaggregation)
+        ! ===========================================================================
+        if (agg_to_det2 .and. .not. enable_3zoo2det) then
+            if (mype == 0) call recom_error('agg_to_det2 = .true. needs enable_3zoo2det = .true.')
+            config_error = .true.
+        end if
+        if (agg_to_det2 .and. ciso) then
+            if (mype == 0) call recom_error('agg_to_det2 is not implemented for ciso')
+            config_error = .true.
         end if
 
         ! ===========================================================================

@@ -24,8 +24,8 @@ contains
                 cphot, cphot_dia, cphot_cocco, cphot_phaeo, &
                 phyresprate, phyresprate_dia, phyresprate_cocco, phyresprate_phaeo, &
                 limitfacn, limitfacn_dia, limitfacn_cocco, limitfacn_phaeo, &
-                aggregationrate, grazeff, &
-                grazingflux, grazingflux2, grazingflux3, &
+                aggregationrate, aggrate2_det, aggrate2_dia, aggrate2_phy, &
+                grazeff, grazingflux, grazingflux2, grazingflux3, &
                 grazingflux_phy, grazingflux_phy2, grazingflux_phy3, &
                 grazingflux_dia, grazingflux_dia2, grazingflux_dia3, &
                 grazingflux_cocco, grazingflux_cocco2, grazingflux_cocco3, &
@@ -35,7 +35,7 @@ contains
                 hetlossflux, zoo2lossflux, miczoolossflux, &
                 hetrespflux, zoo2respflux, miczoorespflux, &
                 mesfecalloss_c, mesfecalloss_n, zoo2fecalloss_c, zoo2fecalloss_n, &
-                calc_diss, calc_diss2, calc_loss_agg, calc_loss_gra, &
+                calc_diss, calc_diss2, calc_loss_agg, calc_loss_agg2, calc_loss_gra, &
                 calc_loss_gra2, calc_loss_gra3, calcification, &
                 chl2n, chl2n_dia, chl2n_cocco, chl2n_phaeo, &
                 chlsynth, chlsynth_dia, chlsynth_cocco, chlsynth_phaeo, &
@@ -322,6 +322,7 @@ contains
         !---------------------------------------------------------------------------
                 - lossN * limitFacN * PhyN & ! DON excretion (N:C regulated)
                 - aggregationRate * PhyN & ! Aggregation to detritus
+                - aggRate2_phy * PhyN &
                 - grazingFlux_phy & ! Mesozooplankton
                 - grazingFlux_phy2 * is_3zoo2det & ! Macrozooplankton
                 - grazingFlux_phy3 * is_3zoo2det & ! Microzooplankton
@@ -351,6 +352,7 @@ contains
         !---------------------------------------------------------------------------
                 - lossC * limitFacN * PhyC & ! DOC excretion (regulated)
                 - aggregationRate * PhyC & ! Aggregation to detritus
+                - aggRate2_phy * PhyC &
                 - grazingFlux_phy * recipQuota & ! Mesozooplankton (N->C)
                 - grazingFlux_phy2 * recipQuota * is_3zoo2det & ! Macrozooplankton
                 - grazingFlux_phy3 * recipQuota * is_3zoo2det & ! Microzooplankton
@@ -377,6 +379,7 @@ contains
 
                 - KOchl * PhyChl & ! Natural degradation
                 - aggregationRate * PhyChl & ! Aggregation to detritus
+                - aggRate2_phy * PhyChl &
                 - grazingFlux_phy * Chl2N & ! Mesozooplankton
                 - grazingFlux_phy2 * Chl2N * is_3zoo2det & ! Macrozooplankton
                 - grazingFlux_phy3 * Chl2N * is_3zoo2det & ! Microzooplankton
@@ -444,6 +447,10 @@ contains
                 !-----------------------------------------------------------------------
                         - grazingFlux_Det * grazEff & ! Mesozooplankton
                         - grazingFlux_Det2 * grazEff2 & ! Macrozooplankton
+                !-----------------------------------------------------------------------
+                ! SINKS: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        - aggRate2_det * DetN &
                 !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
@@ -514,6 +521,10 @@ contains
                 ! SINKS: Generic Zooplankton Consumption
                 !-----------------------------------------------------------------------
                         - grazingFlux3 * grazEff3 &
+                !-----------------------------------------------------------------------
+                ! SINKS: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        - aggRate2_det * DetN &
                 !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
@@ -624,6 +635,10 @@ contains
                         - grazingFlux_Det * recipDet * grazEff & ! Mesozooplankton
                         - grazingFlux_Det2 * recipDet * grazEff2 & ! Macrozooplankton
                 !-----------------------------------------------------------------------
+                ! SINKS: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        - aggRate2_det * DetC &
+                !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
                         - reminC * arrFunc * O2Func * DetC & ! Bacterial respiration
@@ -692,6 +707,10 @@ contains
                 ! SOURCES: Zooplankton Mortality (C-basis)
                 !-----------------------------------------------------------------------
                         + miczooLossFlux * recipQZoo3 &
+                !-----------------------------------------------------------------------
+                ! SINKS: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        - aggRate2_det * DetC &
                 !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
@@ -1049,6 +1068,14 @@ contains
                         + Zoo2fecalloss_n & ! Macrozooplankton
                         + Mesfecalloss_n & ! Mesozooplankton
                 !-----------------------------------------------------------------------
+                ! SOURCES: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        + aggRate2_phy * PhyN &
+                        + aggRate2_dia * DiaN &
+                        + aggRate2_phy * CoccoN * is_coccos &
+                        + aggRate2_phy * PhaeoN * is_coccos &
+                        + aggRate2_det * DetN &
+                !-----------------------------------------------------------------------
                 ! SINKS: Detritus Consumption (Coprophagy)
                 !-----------------------------------------------------------------------
                         - grazingFlux_DetZ2 * grazEff & ! Mesozooplankton
@@ -1093,6 +1120,14 @@ contains
                 !-----------------------------------------------------------------------
                         + Zoo2fecalloss_n &
                         + Mesfecalloss_n &
+                !-----------------------------------------------------------------------
+                ! SOURCES: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        + aggRate2_phy * PhyN &
+                        + aggRate2_dia * DiaN &
+                        + aggRate2_phy * CoccoN * is_coccos &
+                        + aggRate2_phy * PhaeoN * is_coccos &
+                        + aggRate2_det * DetN &
                 !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
@@ -1151,6 +1186,14 @@ contains
                         + Zoo2fecalloss_c & ! Macrozooplankton
                         + Mesfecalloss_c & ! Mesozooplankton
                 !-----------------------------------------------------------------------
+                ! SOURCES: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        + aggRate2_phy * PhyC &
+                        + aggRate2_dia * DiaC &
+                        + aggRate2_phy * CoccoC * is_coccos &
+                        + aggRate2_phy * PhaeoC * is_coccos &
+                        + aggRate2_det * DetC &
+                !-----------------------------------------------------------------------
                 ! SINKS: Detritus Consumption (C-basis)
                 !-----------------------------------------------------------------------
                         - grazingFlux_DetZ2 * recipDet2 * grazEff & ! Mesozooplankton
@@ -1198,6 +1241,14 @@ contains
                         + Zoo2fecalloss_c &
                         + Mesfecalloss_c &
                 !-----------------------------------------------------------------------
+                ! SOURCES: Aggregation with fast-sinking detritus (agg_to_det2)
+                !-----------------------------------------------------------------------
+                        + aggRate2_phy * PhyC &
+                        + aggRate2_dia * DiaC &
+                        + aggRate2_phy * CoccoC * is_coccos &
+                        + aggRate2_phy * PhaeoC * is_coccos &
+                        + aggRate2_det * DetC &
+                !-----------------------------------------------------------------------
                 ! SINKS: Remineralization
                 !-----------------------------------------------------------------------
                         - reminC * arrFunc * O2Func * DetZ2C &
@@ -1222,6 +1273,8 @@ contains
             !-----------------------------------------------------------------------
                     +grazingFlux_dia2 * qSiN & ! Macrozooplankton grazing
                     + grazingFlux_dia * qSiN & ! Mesozooplankton grazing
+                    + aggRate2_dia * DiaSi & ! Diatom aggregation (agg_to_det2)
+                    + aggRate2_det * DetSi & ! Slow detritus aggregation (agg_to_det2)
             !-----------------------------------------------------------------------
             ! SINKS: Dissolution
             !-----------------------------------------------------------------------
@@ -1245,6 +1298,11 @@ contains
             !-----------------------------------------------------------------------
                     +calc_loss_gra2 * (1.d0 - calc_diss_guts) & ! Macrozooplankton (net)
                     + calc_loss_gra * (1.d0 - calc_diss_guts) & ! Mesozooplankton (net)
+            !-----------------------------------------------------------------------
+            ! SOURCES: Aggregation with fast-sinking detritus (agg_to_det2)
+            !-----------------------------------------------------------------------
+                    + calc_loss_agg2 & ! PhyCalc
+                    + aggRate2_det * DetCalc & ! Slow-sinking calcite
             !-----------------------------------------------------------------------
             ! SINKS: Dissolution in Water Column
             !-----------------------------------------------------------------------
@@ -1361,6 +1419,7 @@ contains
         ! SINKS: Aggregation
         !---------------------------------------------------------------------------
                 - aggregationRate * DiaN &
+                - aggRate2_dia * DiaN &
         !---------------------------------------------------------------------------
         ! SINKS: Grazing
         !---------------------------------------------------------------------------
@@ -1398,6 +1457,7 @@ contains
         ! SINKS: Aggregation
         !---------------------------------------------------------------------------
                 - aggregationRate * DiaC &
+                - aggRate2_dia * DiaC &
         !---------------------------------------------------------------------------
         ! SINKS: Grazing (C-basis)
         !---------------------------------------------------------------------------
@@ -1430,6 +1490,7 @@ contains
         ! SINKS: Aggregation
         !---------------------------------------------------------------------------
                 - aggregationRate * DiaChl &
+                - aggRate2_dia * DiaChl &
         !---------------------------------------------------------------------------
         ! SINKS: Grazing (Chl-basis)
         !---------------------------------------------------------------------------
@@ -1461,6 +1522,7 @@ contains
         ! SINKS: Aggregation
         !---------------------------------------------------------------------------
                 - aggregationRate * DiaSi &
+                - aggRate2_dia * DiaSi &
         !---------------------------------------------------------------------------
         ! SINKS: Grazing (Si-basis)
         !---------------------------------------------------------------------------
@@ -1499,6 +1561,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * CoccoN &
+                    - aggRate2_phy * CoccoN &
             !-----------------------------------------------------------------------
             ! SINKS: Grazing
             !-----------------------------------------------------------------------
@@ -1537,6 +1600,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * CoccoC &
+                    - aggRate2_phy * CoccoC &
             !-----------------------------------------------------------------------
             ! SINKS: Grazing (C-basis)
             !-----------------------------------------------------------------------
@@ -1594,6 +1658,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * CoccoChl &
+                    - aggRate2_phy * CoccoChl &
             !-----------------------------------------------------------------------
             ! SINKS: Grazing (Chl-basis)
             !-----------------------------------------------------------------------
@@ -1631,6 +1696,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * PhaeoN &
+                    - aggRate2_phy * PhaeoN &
             !-----------------------------------------------------------------------
             ! SINKS: Grazing
             !-----------------------------------------------------------------------
@@ -1669,6 +1735,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * PhaeoC &
+                    - aggRate2_phy * PhaeoC &
             !-----------------------------------------------------------------------
             ! SINKS: Grazing (C-basis)
             !-----------------------------------------------------------------------
@@ -1704,6 +1771,7 @@ contains
             ! SINKS: Aggregation
             !-----------------------------------------------------------------------
                     - aggregationRate * PhaeoChl &
+                    - aggRate2_phy * PhaeoChl & ! -> DetZ2 (agg_to_det2)
             !-----------------------------------------------------------------------
             ! SINKS: Grazing (Chl-basis)
             !-----------------------------------------------------------------------
@@ -1742,6 +1810,10 @@ contains
                 + grazingFlux_dia3 * qSiN * is_3zoo2det & ! Microzooplankton
         ! Mesozooplankton (when 3zoo disabled)
                 + grazingFlux_dia * qSiN * (1.0 - is_3zoo2det) &
+        !---------------------------------------------------------------------------
+        ! SINKS: Aggregation with fast-sinking detritus (agg_to_det2)
+        !---------------------------------------------------------------------------
+                - aggRate2_det * DetSi &
         !---------------------------------------------------------------------------
         ! SINKS: Dissolution
         !---------------------------------------------------------------------------
@@ -1866,6 +1938,7 @@ contains
                     - lossC_c * limitFacN_cocco * PhyCalc & ! Excretion/exudation
                     - phyRespRate_cocco * PhyCalc & ! Respiration-associated loss
                     - calc_loss_agg & ! Aggregation/sinking
+                    - calc_loss_agg2 & ! Aggregation with fast-sinking detritus (agg_to_det2)
                     - calc_loss_gra & ! Mesozooplankton grazing
                     - calc_loss_gra2 * is_3zoo2det & ! Macrozooplankton grazing
                     - calc_loss_gra3 * is_3zoo2det & ! Microzooplankton grazing
@@ -1885,6 +1958,7 @@ contains
                     - lossC * limitFacN * PhyCalc &
                     - phyRespRate * PhyCalc &
                     - calc_loss_agg &
+                    - calc_loss_agg2 & ! Aggregation with fast-sinking detritus (agg_to_det2)
                     - calc_loss_gra &
                     - calc_loss_gra2 * is_3zoo2det &
                     - calc_loss_gra3 * is_3zoo2det &
@@ -1920,6 +1994,7 @@ contains
                 ! SINKS: Dissolution
                 !-------------------------------------------------------------------
                         - calc_loss_gra3 * calc_diss_guts & ! Gut dissolution
+                        - aggRate2_det * DetCalc & ! -> DetZ2Calc (agg_to_det2)
                         - calc_diss * DetCalc & ! Water column dissolution
                         ) * dt_b + sms(k, idetcal)
             else
@@ -1958,6 +2033,7 @@ contains
                 ! SINKS: Dissolution
                 !-------------------------------------------------------------------
                         - calc_loss_gra3 * calc_diss_guts &
+                        - aggRate2_det * DetCalc & ! -> DetZ2Calc (agg_to_det2)
                         - calc_diss * DetCalc &
                         ) * dt_b + sms(k, idetcal)
             else
