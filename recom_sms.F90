@@ -2225,18 +2225,23 @@ contains
                 !   - Transparent exopolymer particles (TEP) glue particles together
                 !
                 ! Variables:
-                !   aggregationrate : Total particle aggregation rate [mmolN m-3 day-1]
-                !   agg_PP          : Phytoplankton-phytoplankton aggregation rate [day-1]
-                !   agg_PD          : Phytoplankton-detritus aggregation rate [day-1]
+                !   aggregationrate : Specific aggregation rate of phytoplankton -> DetN [day-1]
+                !   aggRate2_*      : Specific aggregation rates -> DetZ2 (agg_to_det2) [day-1]
+                !   agg_PP          : Phytoplankton-phytoplankton aggregation [m3 mmolN-1 day-1]
+                !   agg_PD          : Phytoplankton-detritus aggregation [m3 mmolN-1 day-1]
+                !   agg_PD2, agg_DD2: Phytoplankton-DetZ2 and DetN-DetZ2 aggregation
+                !                     (agg_to_det2) [m3 mmolN-1 day-1]
                 !   PhyN, DiaN      : Phytoplankton nitrogen concentrations [mmolN m-3]
                 !   CoccoN, PhaeoN  : Coccolithophore and Phaeocystis N [mmolN m-3]
                 !   DetN, DetZ2N    : Slow and fast-sinking detritus N [mmolN m-3]
-                !   qlimitFac       : Nutrient limitation factor (0=replete, 1=limited) [-]
+                !   qlimitFac       : Nutrient limitation factor (1=replete, 0=limited) [-]
                 !   feLimitFac      : Iron limitation factor [-]
                 !   quota_dia       : Diatom N:C quota [mmolN mmolC-1]
                 !   qSiC            : Diatom Si:C quota [mmolSi mmolC-1]
                 !
-                ! Note: Aggregation products enter fast-sinking detritus pool (DetZ2N)
+                ! Note: aggregationrate moves phytoplankton to slow-sinking detritus (DetN/C/Si,
+                !       DetCalc). With agg_to_det2, collisions with fast-sinking detritus move
+                !       phytoplankton and DetN/C/Si/Calc to DetZ2 instead (aggRate2_*).
                 !-------------------------------------------------------------------------------
 
                 !---------------------------------------------------------------------------
@@ -2252,8 +2257,8 @@ contains
                     !-----------------------------------------------------------------------
 
                     ! Nitrogen limitation factor
-                    ! Uses limiter function: returns 0 when quota is high (replete)
-                    !                        returns 1 when quota is low (limited)
+                    ! Uses limiter function: returns ~1 when quota is high (replete)
+                    !                        returns ~0 when quota is low (limited)
                     qlimitFac = recom_limiter(NMinSlope, NCmin_d, quota_dia)
 
                     ! Silicon limitation factor
@@ -2496,7 +2501,7 @@ contains
                 !   calc_loss_gra2  : CaCO3 loss to secondary grazer [mmolC m-3 day-1]
                 !   calc_loss_gra3  : CaCO3 loss to tertiary grazer [mmolC m-3 day-1]
                 !   PhyCalc         : Phytoplankton calcite content [mmolC m-3]
-                !   aggregationrate : Particle aggregation rate [mmolN m-3 day-1]
+                !   aggregationrate : Particle aggregation rate [day-1]
                 !   recipQuota      : Small phytoplankton C:N ratio [mmolC mmolN-1]
                 !   recipQuota_Cocco: Coccolithophore C:N ratio [mmolC mmolN-1]
                 !   grazingFlux_*   : Grazing rates on different prey [mmolN m-3 day-1]
@@ -2512,7 +2517,7 @@ contains
                 ! CaCO3 is incorporated into aggregates (marine snow) that sink rapidly
                 ! Provides ballast effect: increases particle density and sinking velocity
 
-                calc_loss_agg = aggregationrate * PhyCalc    !   aggregationrate : Particle aggregation rate [day-1]
+                calc_loss_agg = aggregationrate * PhyCalc    ! -> DetCalc
                 calc_loss_agg2 = aggRate2_phy    * PhyCalc   ! -> DetZ2Calc, 0 unless agg_to_det2
 
                 if (enable_coccos) then
@@ -3280,7 +3285,8 @@ contains
                     !
                     ! Variables:
                     !   vertaggn(k)       : Small phyto aggregation [mmolC m-3 day-1]
-                    !   aggregationrate   : Aggregation rate coefficient [day-1]
+                    !   aggregationrate   : Aggregation rate -> DetN [day-1]
+                    !   aggRate2_phy/_dia : Aggregation rate -> DetZ2 (agg_to_det2) [day-1]
                     !   PhyC              : Small phytoplankton carbon [mmolC m-3]
                     !
                     ! Aggregation Mechanisms:
@@ -3309,23 +3315,23 @@ contains
 
                     ! Small phytoplankton aggregation
                     vertaggn(k) = vertaggn(k) + ( &
-                            +aggregationrate * PhyC & ! Aggregate formation
+                            +(aggregationrate + aggRate2_phy) * PhyC & ! -> DetN and DetZ2
                             ) * recipbiostep
 
                     ! Diatom aggregation
                     vertaggd(k) = vertaggd(k) + ( &
-                            +aggregationrate * DiaC &
+                            +(aggregationrate + aggRate2_dia) * DiaC &
                             ) * recipbiostep
 
                     if (enable_coccos) then
                         ! Coccolithophore aggregation
                         vertaggc(k) = vertaggc(k) + ( &
-                                +aggregationrate * CoccoC &
+                                +(aggregationrate + aggRate2_phy) * CoccoC &
                                 ) * recipbiostep
 
                         ! Phaeocystis aggregation
                         vertaggp(k) = vertaggp(k) + ( &
-                                +aggregationrate * PhaeoC &
+                                +(aggregationrate + aggRate2_phy) * PhaeoC &
                                 ) * recipbiostep
                     end if
 
