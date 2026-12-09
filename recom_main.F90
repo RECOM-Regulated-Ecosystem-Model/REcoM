@@ -537,7 +537,7 @@ contains
                     CO3_watercolumn, & ! NEW DISS CO3 for the whole watercolumn
                     OmegaC_watercolumn, & ! NEW DISS OmegaC for the whole watercolumn
                     kspc_watercolumn, & ! NEW DISS calcite solubility product [mol^2/kg^2]
-                    rhoSW_watercolumn, & ! NEW DISS in-situ density of seawater [mol/m^3]
+                    rhoSW_watercolumn, & ! NEW DISS potential density used for mocsy unit conversion [kg/m^3]
                     PAR, MPI_COMM_FESOM, mype, myDim_nod2D, &
                     eDim_nod2D, nl, hnode, zbar_3d_n, &
                     geo_coord_nod2D, daynew, ndpyr, dt, kappa, carb_step, rad, areasvol(:, n))

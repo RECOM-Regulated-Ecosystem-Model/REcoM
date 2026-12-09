@@ -19,6 +19,7 @@ contains
                 OmegaA_watercolumn
         use recom_config, only: nmocsy
         use mvars, only: vars_sprac
+        use mrho, only: rho
 
         implicit none
 
@@ -35,6 +36,11 @@ contains
         real(kind=wp), intent(inout), dimension(:) :: kspc_watercolumn, rhoSW_watercolumn
 
         real(kind=wp) :: mocsy_step_per_day
+        ! potential density (p = 0) used to convert between model units [mol m-3]
+        ! and the [mol kg-1] that mocsy needs, see "UNIT CONVERSION" below
+        real(kind=wp) :: rhopot(1)
+        ! Alk, DIC, Si and PO4 converted to mol kg-1 for mocsy
+        real(kind=wp) :: alk_molkg(1), dic_molkg(1), si_molkg(1), po4_molkg(1)
         !===============================================================================
         ! MARINE CARBONATE SYSTEM CALCULATIONS (MOCSY)
         !===============================================================================
@@ -133,7 +139,7 @@ contains
         !   OmegaC_depth(1)         : Calcite saturation state [-]
         !   kspc_depth(1)           : Calcite solubility product [mol2 kg-2]
         !   BetaD_depth(1)          : Revelle factor (buffer capacity) [-]
-        !   rhoSW_depth(1)          : Seawater density [kg m-3]
+        !   rhoSW_depth(1)          : In-situ seawater density from mocsy [kg m-3] (not stored)
         !   p_depth(1)              : Pressure [bar]
         !   tempis_depth(1)         : In situ temperature [degC]
         !
@@ -145,10 +151,11 @@ contains
         !   CO3_watercolumn(k)      : Stored carbonate [mol m-3]
         !   OmegaC_watercolumn(k)   : Stored calcite saturation [-]
         !   kspc_watercolumn(k)     : Stored solubility product [mol2 kg-2]
-        !   rhoSW_watercolumn(k)    : Stored seawater density [kg m-3]
+        !   rhoSW_watercolumn(k)    : Stored potential density (p = 0) used for the
+        !                             mol m-3 <-> mol kg-1 conversion [kg m-3]
         !
         ! MOCSY Options:
-        !   optCON='mol/m3'  : Concentration units (mol/m3)
+        !   optCON='mol/kg'  : Concentration units (mol/kg); converted here, see below
         !   optT='Tpot   '   : Temperature is potential temperature
         !   optP='m '        : Pressure given as depth in meters
         !   optB='u74'       : Boron:Salinity ratio from Uppström (1974)
@@ -241,26 +248,50 @@ contains
                 PARave > 0.01 * SurfSR .and. mod(mstep, logfile_outfreq_7) == 0 .or. &
                 PARave < 0.01 * SurfSR .and. mod(mstep, logfile_outfreq_30) == 0) then
 
+            !===========================================================================
+            ! UNIT CONVERSION mol m-3 <-> mol kg-1 WITH POTENTIAL DENSITY
+            !===========================================================================
+            ! FESOM is Boussinesq (volume-conserving), so tracer concentrations
+            ! [mol m-3] are "potential" concentrations: they do not change when a
+            ! water parcel is compressed at depth. Dividing them by in-situ density
+            ! (what mocsy does with optCON='mol/m3') makes Alk, DIC, PO4 and Si appear
+            ! ~1% (2000 m) to ~2% (5000 m) too low and biases OmegaC, and thus CaCO3
+            ! dissolution, low at depth. The GLODAP Alk/DIC initial fields were also
+            ! converted from umol/kg with potential density (EOS-80, sw.dens0), so
+            ! using it here keeps model concentrations consistent with the initial
+            ! conditions (Planchat et al., 2023, Biogeosciences 20, 1195-1257).
+            ! EOS-80 rho() at p = 0 with potential temperature = potential density.
+            rhopot(1) = rho(REcoM_S_depth(1), REcoM_T_depth(1), 0.0_wp)
+            alk_molkg(1) = REcoM_Alk_depth(1) / rhopot(1)   ! mol m-3 -> mol kg-1
+            dic_molkg(1) = REcoM_DIC_depth(1) / rhopot(1)
+            si_molkg(1) = REcoM_Si_depth(1) / rhopot(1)
+            po4_molkg(1) = REcoM_Phos_depth(1) / rhopot(1)
+
             ! Monthly updates in deep waters (low biological activity)
             call vars_sprac(ph_depth, pco2_depth, fco2_depth, co2_depth, hco3_depth, &
                     co3_depth, &
                     OmegaA_depth, OmegaC_depth, kspc_depth, BetaD_depth, &
                     rhoSW_depth, p_depth, tempis_depth, &
-                    REcoM_T_depth, REcoM_S_depth, REcoM_Alk_depth, REcoM_DIC_depth, &
-                    REcoM_Si_depth, REcoM_Phos_depth, Patm_depth, dpos, Latd, Nmocsy, &
-                    optCON='mol/m3', optT='Tpot   ', optP='m ', optB='u74', &
+                    REcoM_T_depth, REcoM_S_depth, &
+                    alk_molkg, dic_molkg, si_molkg, po4_molkg, &
+                    Patm_depth, dpos, Latd, Nmocsy, &
+                    optCON='mol/kg', optT='Tpot   ', optP='m ', optB='u74', &
                     optK1K2='l  ', optKf='dg', optGAS='Pinsitu', optS='Sprc')
 
             ! Update water column arrays with new carbonate chemistry
-            CO2_watercolumn(k) = co2_depth(1)
+            ! (mocsy species are in mol kg-1: back to model units [mol m-3] with the
+            ! same density)
+            CO2_watercolumn(k) = co2_depth(1) * rhopot(1)
             pH_watercolumn(k) = ph_depth(1)
             pCO2_watercolumn(k) = pco2_depth(1)
-            HCO3_watercolumn(k) = hco3_depth(1)
-            CO3_watercolumn(k) = co3_depth(1)
+            HCO3_watercolumn(k) = hco3_depth(1) * rhopot(1)
+            CO3_watercolumn(k) = co3_depth(1) * rhopot(1)
             OmegaC_watercolumn(k) = OmegaC_depth(1)
             OmegaA_watercolumn(k) = OmegaA_depth(1)
             kspc_watercolumn(k) = kspc_depth(1)
-            rhoSW_watercolumn(k) = rhoSW_depth(1)
+            ! same density as above, so CO3_sat in recom_sms (kspc/Ca * rhoSW) gives
+            ! CO3/CO3_sat = OmegaC
+            rhoSW_watercolumn(k) = rhopot(1)
         end if
     end subroutine calculate_carbonate_chemistry
 
