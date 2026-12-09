@@ -644,6 +644,7 @@ module recom_config
     real(kind=wp) :: NCmin_c = 0.04d0 ! NEW
     real(kind=wp) :: NCmin_p = 0.04d0 ! Phaeocystis
     real(kind=wp) :: SiCmin = 0.04d0
+    ! Half-saturation constants for Fe limitation [umolFe m-3] (= nmol/L)
     real(kind=wp) :: k_Fe = 0.04d0
     real(kind=wp) :: k_Fe_d = 0.12d0
     real(kind=wp) :: k_Fe_c = 0.04 ! NEW
@@ -921,9 +922,11 @@ module recom_config
             d_co2_phy, d_co2_dia, d_co2_cocco, d_co2_phaeo, d_co2_calc
     !!------------------------------------------------------------------------------
     !! *** Iron ***
-    real(kind=wp) :: Fe2N = 0.033d0 ! Fe2C * 6.625 (Fe2C = 0.005d0)
-    ! default was 0.14 Fe2C_benthos (=0.02125=0.68d0/32.d0) * 6.625 -
-    ! will have to be tuned. [umol/m2/day]
+    ! [umolFe mmolN-1] Fe2C * 6.625 (Fe2C = 0.005d0 umolFe mmolC-1)
+    real(kind=wp) :: Fe2N = 0.033d0
+    ! [umolFe mmolN-1] Fe:N ratio of the benthic DFe release, applied to the benthic N flux
+    ! (recom_sinking: bottom flux of DFe = GloSed(:,1) * Fe2N_benthos).
+    ! Default was 0.14 Fe2C_benthos (=0.02125=0.68d0/32.d0) * 6.625 - will have to be tuned.
     real(kind=wp) :: Fe2N_benthos = 0.15d0
     real(kind=wp) :: kScavFe = 0.07d0
     real(kind=wp) :: kScavFe_calc = 0.d0
@@ -931,8 +934,9 @@ module recom_config
     ! Background scavenging loss, independent of detrital particle concentration
     ! (i.e. not multiplied by DetC/DetZ2C) [day-1]
     real(kind=wp) :: kScavFe2 = 0.d0
-    real(kind=wp) :: dust_sol = 0.02d0 !Dissolution of Dust for bioavaliable
-    real(kind=wp) :: RiverFeConc = 100d0 ! mean DFe concentration in rivers
+    real(kind=wp) :: dust_sol = 0.02d0 ! [-] Soluble (bioavailable) fraction of deposited dust Fe
+    ! [umolFe m-3] mean DFe concentration in rivers (RiverFe = runoff * RiverFeConc [umolFe m-2 s-1])
+    real(kind=wp) :: RiverFeConc = 100d0
     namelist /pairon/ Fe2N, Fe2N_benthos, kScavFe, kScavFe_calc, kScavFe_si, kScavFe2, dust_sol, &
             RiverFeConc
     !!------------------------------------------------------------------------------
@@ -1982,14 +1986,15 @@ module REcoM_GloVar
     ! sums when running the tracer loop in parallel
     real(kind=wp), allocatable, dimension(:, :, :) :: Benthos_tr
 
-    ! [umol/m2/s] Monthly 2D field of iron soluted in surface water from dust
+    ! [umolFe m-2 s-1] Monthly 2D field of total aeolian Fe deposition (DustClim, Albani),
+    ! before applying the soluble fraction dust_sol and the sea-ice mask
     real(kind=wp), allocatable, dimension(:) :: GloFeDust
     ! [mmol/m2/s] 10-year mean 2D fields of nitrogen soluted in surface water from dust
     real(kind=wp), allocatable, dimension(:) :: GloNDust
     ! [uatm] Atmospheric CO2 partial pressure. One value for the whole planet for each month
     real(kind=wp), dimension(12) :: AtmCO2
 
-    ! [umol/m2/s] Includes ice, but is, other than that identlical to GloFeDust
+    ! [umolFe m-2 s-1] Soluble Fe input into the ocean: GloFeDust * (1 - sea-ice fraction) * dust_sol
     real(kind=wp), allocatable, dimension(:) :: AtmFeInput
     ! [umol/m2/s] Includes ice, but is, other than that identlical to GloNDust
     real(kind=wp), allocatable, dimension(:) :: AtmNInput
