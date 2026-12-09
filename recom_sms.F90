@@ -483,7 +483,7 @@ contains
                 !   CO3_sat             : Saturated carbonate concentration [mol m-3]
                 !   CO3_watercolumn(k)  : Actual carbonate concentration [mol m-3]
                 !   kspc_watercolumn(k) : Solubility product for calcite [mol2 kg-2]
-                !   rhoSW_watercolumn(k): Seawater density [kg m-3]
+                !   rhoSW_watercolumn(k): Potential density used for the mocsy unit conversion [kg m-3]
                 !   Sali_depth(k)       : Salinity [psu]
                 !
                 ! Variables (Depth-dependent mode):
@@ -531,7 +531,8 @@ contains
                     !---------------------------------------------------------------------------
                     ! [CO3²⁻]sat = Ksp / [Ca²+]
                     ! Where Ksp is the solubility product for calcite
-                    ! Convert from mol/kg to mol/m3 using seawater density
+                    ! Convert from mol/kg to mol/m3 with the density used for the mocsy
+                    ! unit conversion (potential density, see recom_carbonate_chemistry)
 
                     CO3_sat = (kspc_watercolumn(k) / Ca) * rhoSW_watercolumn(k)
 
