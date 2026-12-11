@@ -9,6 +9,15 @@ All notable changes to REcoM are listed here. Versions follow
 
 FESOM pins REcoM by release tag.
 
+## [Unreleased]
+
+### Removed
+- `conserve_lower_bounds` and `fill_lower_bound` (#64). Lower bounds are applied with the
+  plain clamp again. **Breaking:** remove `conserve_lower_bounds` from `namelist.recom`,
+  otherwise reading `&pavariables` fails. `diag_tiny_clamp` is unchanged. With
+  `redi_positive` (FESOM) on, the lower bounds create about 0.37 Tg C and 0.09 Tg N per year
+  (model year 2018, CORE2 spinup).
+
 ## [v3.4.0] - 2026-11-21
 
 ### Fixed
