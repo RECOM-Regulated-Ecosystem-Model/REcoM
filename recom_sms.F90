@@ -236,10 +236,10 @@ contains
                 DiaSi, & ! [mmol/m3] Diatom silicate
                 DetSi, & ! [mmol/m3] Detrital silicate
                 Si, & ! [mmol/m3] Dissolved silicate
-                Fe, & ! [mmol/m3] Dissolved iron
+                Fe, & ! [umol/m3] Dissolved iron
                 PhyCalc, & ! [mmol/m3] Phytoplankton calcite
                 DetCalc, & ! [mmol/m3] Detrital calcite
-                FreeFe, & ! [mmol/m3] Free iron
+                FreeFe, & ! [umol/m3] Free iron
                 O2, & ! [mmol/m3] Dissolved oxygen
                 DICremin ! [mmol/m3] Dissolved inorganic carbon remineralization
 
@@ -607,8 +607,8 @@ contains
                 !   quota        : Phytoplankton N:C ratio [mmolN mmolC-1]
                 !   NCmin        : Minimum N:C ratio (subsistence quota) [mmolN mmolC-1]
                 !   NMinSlope    : Steepness of limitation curve [-]
-                !   Fe           : Dissolved iron concentration [mmolFe m-3]
-                !   k_Fe         : Half-saturation for Fe uptake [mmolFe m-3]
+                !   Fe           : Dissolved iron concentration [umolFe m-3]
+                !   k_Fe         : Half-saturation for Fe uptake [umolFe m-3]
                 !   pMax         : Maximum photosynthesis rate [day-1]
                 !   P_cm         : Maximum rate constant [day-1]
                 !   Temp_phyto   : Temperature function for small phyto [-]
@@ -1026,7 +1026,8 @@ contains
                 ! Variables:
                 !   Fe                  : Total dissolved iron [µmol m-3]
                 !   totalligand         : Total organic ligand concentration [µmol m-3]
-                !   ligandStabConst     : Conditional stability constant [M-1]
+                !   ligandStabConst     : Conditional stability constant [m3 umol-1]
+                !                         (= 1e11 M-1 for the default of 100)
                 !   freeFe              : Free (inorganic) iron concentration [µmol m-3]
                 !
                 !   fe_2ligands         : Switch to use a two-ligand iron-binding model [-]

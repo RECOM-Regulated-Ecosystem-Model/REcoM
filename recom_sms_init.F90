@@ -75,7 +75,7 @@ contains
         ! Variables:
         !   DIN : Dissolved inorganic nitrogen (NO3- + NH4+) [mmolN m-3]
         !   Si  : Dissolved silicate (Si(OH)4) [mmolSi m-3]
-        !   Fe  : Dissolved iron (bioavailable Fe) [mmolFe m-3]
+        !   Fe  : Dissolved iron (bioavailable Fe) [umolFe m-3]
         !
         ! max() function ensures non-negative concentrations
         !-----------------------------------------------------------------------
