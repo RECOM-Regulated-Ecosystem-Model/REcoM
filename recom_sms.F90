@@ -71,7 +71,7 @@ contains
                 pco2_depth, p_depth, ph_depth, picpocco2, picpocn, picpoctemp, res_zoo2_a, &
                 res_zoo2_f, rhosw_depth, tempis_depth
 
-        use recom_config, only: bgc_num, a_chl, a_co2_calc, a_co2_cocco, a_co2_dia, a_co2_phaeo, &
+        use recom_config, only: recom_debug, bgc_num, a_chl, a_co2_calc, a_co2_cocco, a_co2_dia, a_co2_phaeo, &
                 a_co2_phy, ae, agg_pd, agg_pp, alfa, alfa_c, alfa_d, alfa_p, b_co2_calc, &
                 b_co2_cocco, b_co2_dia, b_co2_phaeo, b_co2_phy, beta_phaeo, biostep, biosynth, &
                 biosynthsi, c2k, c_co2_calc, c_co2_cocco, c_co2_dia, c_co2_phaeo, c_co2_phy, &
@@ -2300,7 +2300,7 @@ contains
 
                 ! ----------------------------------------------------------------
                 ! Diagnostic: aggregationrate > 5/d (DetN runaway)
-                if (aggregationrate > 5.0_wp .and. n_agg_diag_prints < n_agg_diag_prints_max) then
+                if (recom_debug .and. aggregationrate > 5.0_wp .and. n_agg_diag_prints < n_agg_diag_prints_max) then
                     n_agg_diag_prints = n_agg_diag_prints + 1
                     call recom_warn('aggregationrate runaway', 'n=' // recom_itoa(n) // &
                             '  k=' // recom_itoa(k) // '  mstep=' // recom_itoa(mstep))
@@ -3608,7 +3608,7 @@ contains
                 ! ----------------------------------------------------------------
                 ! Diagnostic: benthic N remineralization > 10 mmolN/m2/d
                 ! ----------------------------------------------------------------
-                if (abs(decayBenthos(1)) > 10.0_wp .and. &
+                if (recom_debug .and. abs(decayBenthos(1)) > 10.0_wp .and. &
                         ((nzmin > 1 .and. n_locbenthos_diag_prints_cav < n_locbenthos_diag_prints_max) .or. &
                          (nzmin == 1 .and. n_locbenthos_diag_prints_open < n_locbenthos_diag_prints_max))) then
                     if (nzmin > 1) then
@@ -3691,7 +3691,7 @@ contains
                 ! ----------------------------------------------------------------
                 ! Diagnostic: same for benthic Si
                 ! ----------------------------------------------------------------
-                if (abs(decayBenthos(3)) > 10.0_wp .and. &
+                if (recom_debug .and. abs(decayBenthos(3)) > 10.0_wp .and. &
                         ((nzmin > 1 .and. n_locbenthos_si_diag_prints_cav < n_locbenthos_si_diag_prints_max) .or. &
                          (nzmin == 1 .and. n_locbenthos_si_diag_prints_open < n_locbenthos_si_diag_prints_max))) then
                     if (nzmin > 1) then

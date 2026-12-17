@@ -55,7 +55,7 @@ contains
         use recom_declarations, only: wp, tracer_ids
         use recom_glovar, only: Benthos, Benthos_tr, SinkFlx, SinkFlx_tr, BotFlux
 
-        use recom_config, only: allow_var_sinking, benthos_num, bottflx_num, ciso, Vdet, VPhy, &
+        use recom_config, only: recom_debug, allow_var_sinking, benthos_num, bottflx_num, ciso, Vdet, VPhy, &
             VDia, VDet_zoo2, VCocco, VPhaeo, enable_3zoo2det, enable_coccos, use_MEDUSA, sedflx_num, recom_det_tracer_id, &
             Diags, &
             recom_phy_tracer_id, recom_dia_tracer_id, recom_cocco_tracer_id, recom_phaeo_tracer_id, SecondsPerDay, vdet_a
@@ -175,7 +175,7 @@ contains
             ! ----------------------------------------------------------------
             ! Diagnostic: implausible Si deposit (> si_deposit_diag_min in one step)
             ! ----------------------------------------------------------------
-            if (tracer_id == tracer_ids%detrital_silica .and. abs(add_benthos_2d(n)) > si_deposit_diag_min .and. &
+            if (recom_debug .and. tracer_id == tracer_ids%detrital_silica .and. abs(add_benthos_2d(n)) > si_deposit_diag_min .and. &
                     ((ul1 > 1 .and. n_si_deposit_diag_prints_cav < n_si_deposit_diag_prints_max) .or. &
                      (ul1 == 1 .and. n_si_deposit_diag_prints_open < n_si_deposit_diag_prints_max))) then
                 if (ul1 > 1) then
@@ -193,7 +193,7 @@ contains
             ! ----------------------------------------------------------------
             ! Diagnostic: area profile at large negative Si deposits
             ! ----------------------------------------------------------------
-            if (tracer_id == tracer_ids%detrital_silica .and. add_benthos_2d(n) < -1.0_WP .and. &
+            if (recom_debug .and. tracer_id == tracer_ids%detrital_silica .and. add_benthos_2d(n) < -1.0_WP .and. &
                     n_si_negdep_diag_prints < n_si_negdep_diag_prints_max) then
                 n_si_negdep_diag_prints = n_si_negdep_diag_prints + 1
                 call recom_warn('negative Si deposit, area profile', 'mype=' // recom_itoa(mype) // &
