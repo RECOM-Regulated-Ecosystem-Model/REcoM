@@ -194,6 +194,9 @@ contains
         use recom_declarations, only: decayBenthos
         use recom_glovar, only: GloBenAerFrac
 
+#if defined (__seaice_tracers)
+        use recom_glovar, only: IceFeInput
+#endif /* (__seaice_tracers) */
         use recom_glovar, only: GloFeDust, AtmFeInput, GloNDust, AtmNInput, RiverDIN2D, &
                 RiverDON2D, RiverDOC2D, RiverDSi2D, RiverDIC2D, RiverAlk2D, RiverFe, &
                 ErosionTON2D, ErosionTOC2D, ErosionTSi2D, relax_alk, virtual_alk, cosAI, &
@@ -232,6 +235,10 @@ contains
         !! * Fe and N deposition as surface boundary condition *
         allocate(GloFeDust(node_size), source=0.d0)
         allocate(AtmFeInput(node_size), source=0.d0)
+#if defined (__seaice_tracers)
+        ! Fe exchange ice-ocean (melting/formation of sea ice)
+        allocate(IceFeInput(node_size), source=0.d0)
+#endif /* (__seaice_tracers) */
         allocate(GloNDust(node_size), source=0.d0)
         allocate(AtmNInput(node_size), source=0.d0)
 

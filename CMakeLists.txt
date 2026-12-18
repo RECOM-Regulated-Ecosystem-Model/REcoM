@@ -26,6 +26,9 @@ endif()
 if(OIFS_COUPLED)
     add_compile_definitions(__oifs)
 endif()
+if(SEAICE_TRACERS)
+    add_compile_definitions(__seaice_tracers)
+endif()
 if(USE_YAC)
     # update_atm_forcing_yac fills neither press_air nor u_wind, v_wind, and no atmospheric
     # CO2 is received: REcoM would run with zero sea-level pressure and wind

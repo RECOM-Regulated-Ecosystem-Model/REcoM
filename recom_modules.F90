@@ -989,6 +989,12 @@ module recom_config
             rho_ref_water, visc_ref_water, w_ref1, w_ref2, depth_scaling1, &
             depth_scaling2, max_sinking_velocity
 
+#if defined (__seaice_tracers)
+    real(kind=wp) :: dust_sol_ice = 1.0d0  ! [-] solubility of dust Fe in sea ice (fraction, not %)
+    real(kind=wp) :: sitr_frac_from_freezing = 1.0d0  ! [-] fraction of Fe built into new ice
+    namelist /pa_seaiceiron/ dust_sol_ice, sitr_frac_from_freezing
+#endif /* (__seaice_tracers) */
+
 contains
 
     ! ---------------------------------------------------------------------------
@@ -1987,6 +1993,10 @@ module REcoM_GloVar
 
     ! [umol/m2/s] Includes ice, but is, other than that identlical to GloFeDust
     real(kind=wp), allocatable, dimension(:) :: AtmFeInput
+#if defined (__seaice_tracers)
+    ! [umol/m2/s] Input/loss of Fe into the ocean from melting/formation of sea ice
+    real(kind=wp), allocatable, dimension(:) :: IceFeInput
+#endif /* (__seaice_tracers) */
     ! [umol/m2/s] Includes ice, but is, other than that identlical to GloNDust
     real(kind=wp), allocatable, dimension(:) :: AtmNInput
     ! [uatm] Surface ocean CO2 partial pressure

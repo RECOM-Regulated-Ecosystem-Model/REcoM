@@ -118,7 +118,11 @@ contains
             npes, sn, rn, s_mpitype_nod2D, r_mpitype_nod2D, s_mpitype_nod3D, r_mpitype_nod3D, &
             sPE, rPE, requests, nreq, dt, daynew, month, mstep, ndpyr, yearold, timenew, rad, &
             kappa, press_air, u_wind, v_wind, stress_atmoce_x, stress_atmoce_y, shortwave, &
-            use_age_tracer, use_transit, l_sf6, l_f11, l_f12, l_r14c, l_r39ar)
+            use_age_tracer, use_transit, l_sf6, l_f11, l_f12, l_r14c, l_r39ar &
+#if defined (__seaice_tracers)
+            , flx_atmice, flx_iceocn &
+#endif /* (__seaice_tracers) */
+            )
 
         use recom_g_comm_auto, only: recom_exchange_nod
         use recom_extra, only: cobeta, global_sum_recom
@@ -128,6 +132,10 @@ contains
         use recom_glovar, only: GloBenAerFrac
         use bio_fluxes_interface, only: bio_fluxes
 
+#if defined (__seaice_tracers)
+        use recom_config, only: dust_sol_ice
+        use recom_glovar, only: IceFeInput
+#endif /* (__seaice_tracers) */
         use recom_config, only: benthos_num, bgc_num, ciso, diags, dust_sol, enable_3zoo2det, &
                 enable_coccos, ialk, parfrac, recom_debug, restore_alkalinity, secondsperday, &
                 use_atbox, tiny, pa2atm, ioxy, idic, idoc, iphyc, idiac, idetc, ihetc, izoo2c, &
@@ -175,6 +183,11 @@ contains
         real(kind=WP), intent(in), dimension(:, :) :: geo_coord_nod2D, areasvol
         real(kind=WP), intent(inout), dimension(:, :, :) :: tra_recom_sms
         logical, intent(in) :: use_age_tracer, use_transit, l_sf6, l_f11, l_f12, l_r14c, l_r39ar
+#if defined (__seaice_tracers)
+        ! tracer fluxes atmosphere -> ice, ice -> ocean
+        real(kind=WP), intent(inout), dimension(:) :: flx_atmice
+        real(kind=WP), intent(in) , dimension(:) :: flx_iceocn
+#endif /* (__seaice_tracers) */
 
         ! These should all go into a dedicated REcoM type
         integer, intent(in) :: sn, rn, npes
@@ -512,9 +525,16 @@ contains
             if (nzmin > 1) then
                 FeDust = 0.0_WP
                 NDust  = 0.0_WP
+#if defined (__seaice_tracers)
+                flx_atmice(n) = 0.0_WP
+#endif /* (__seaice_tracers) */
             else
                 FeDust = GloFeDust(n) * (1.d0 - ice_data_values(n)) * dust_sol
                 NDust  = GloNDust(n)  * (1.d0 - ice_data_values(n))
+#if defined (__seaice_tracers)
+                ! dust Fe flux onto sea ice
+                flx_atmice(n) = GloFeDust(n) * ice_data_values(n) * dust_sol_ice
+#endif /* (__seaice_tracers) */
             end if
 
             if (Diags) then
@@ -658,6 +678,10 @@ contains
             end if
 
             AtmFeInput(n) = FeDust
+#if defined (__seaice_tracers)
+            ! Fe flux ice -> ocean (from ice_thermo_oce.F90)
+            IceFeInput(n) = flx_iceocn(n)
+#endif /* (__seaice_tracers) */
             AtmNInput(n) = NDust
             GloHplus(n) = ph(1)
             PistonVelocity(n) = kw660(1)
