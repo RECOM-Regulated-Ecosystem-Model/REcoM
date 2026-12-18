@@ -522,6 +522,10 @@ module recom_config
     ! of the O2-free rate (O2dep_benthos): the part above the O2-limited rate is anaerobic and
     ! uses no O2. 0 = no anaerobic remineralisation (organic matter stays in the benthos).
     real(kind=wp) :: ben_anox_min = 0.0_wp
+    ! Permanent burial of the material deposited on the benthos since the last REcoM call:
+    ! organic C and N with the burial efficiency of Dunne et al. (2007), biogenic Si with
+    ! the constant fraction bur_si_frac (parameters in &pabenthos_decay_rate)
+    logical :: use_burial = .false.
     logical :: use_ballasting = .true. ! NEW BALL
     logical :: use_density_scaling = .true. ! NEW BALL
     logical :: use_viscosity_scaling = .true. ! NEW BALL
@@ -581,7 +585,7 @@ module recom_config
             Grazing_detritus, &
             het_resp_noredfield, &
             diatom_mucus, &
-            O2dep_remin, O2dep_benthos, ben_anox_min, use_ballasting, use_density_scaling, & ! O2remin, NEW BALL
+            O2dep_remin, O2dep_benthos, ben_anox_min, use_burial, use_ballasting, use_density_scaling, & ! O2remin, NEW BALL
     ! BALL, DISS added OmegaC_diss, added CO2lim
             use_viscosity_scaling, OmegaC_diss, CO2lim, &
             Diags, constant_CO2, &
@@ -949,7 +953,14 @@ module recom_config
     real(kind=wp) :: decayRateBenC = 0.005d0
     real(kind=wp) :: decayRateBenSi = 0.005d0
     real(kind=wp) :: q_NC_Denit = 0.86d0 ! N:C quota of the denitrification process
-    namelist /pabenthos_decay_rate/ decayRateBenN, decayRateBenC, decayRateBenSi, q_NC_Denit
+    ! Burial efficiency of organic C and N (use_burial), Dunne et al. (2007):
+    !   eff = bur_c1 + bur_c2 * (Fc / (bur_c3 + Fc))**2,  Fc = C rain [mmolC m-2 d-1]
+    real(kind=wp) :: bur_c1 = 0.013d0 ! [-] minimum burial efficiency
+    real(kind=wp) :: bur_c2 = 0.53d0 ! [-] additional burial efficiency at high C rain
+    real(kind=wp) :: bur_c3 = 7.0d0 ! [mmolC m-2 d-1] half-saturation of the C rain
+    real(kind=wp) :: bur_si_frac = 0.0d0 ! [-] fraction of the deposited biogenic Si that is buried
+    namelist /pabenthos_decay_rate/ decayRateBenN, decayRateBenC, decayRateBenSi, q_NC_Denit, &
+            bur_c1, bur_c2, bur_c3, bur_si_frac
     !!------------------------------------------------------------------------------
     !! *** CO2-flux ***
     ! 1.e-3/1024.5d0 ! Converting DIC from [mmol/m3] to [mol/kg]
@@ -2040,6 +2051,11 @@ module REcoM_GloVar
     real(kind=wp), allocatable, dimension(:, :) :: GlodecayBenthos
     ! [-] Aerobic fraction of the benthic C remineralisation, scales the benthic O2 uptake
     real(kind=wp), allocatable, dimension(:) :: GloBenAerFrac
+    ! [mmol m-2] Benthos after the last REcoM call (use_burial); the difference to Benthos
+    ! at the next call is the material deposited in between. Written to the restart.
+    real(kind=wp), allocatable, dimension(:, :) :: BenPrev
+    ! [mmol m-2 s-1] Permanent burial of N, C and Si (use_burial)
+    real(kind=wp), allocatable, dimension(:, :) :: GloBurial
     ! [m s-1]
     real(kind=wp), allocatable, dimension(:) :: PistonVelocity
     ! [mol L-1 atm-1]

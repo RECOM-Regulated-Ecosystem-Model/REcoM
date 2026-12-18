@@ -58,9 +58,10 @@ contains
         use recom_ciso, only: idic_13, iphyc_13, idetc_13, ihetc_13, idoc_13, idiac_13, &
                 iphycal_13, idetcal_13, idic_14, iphyc_14, idetc_14, ihetc_14, idoc_14, &
                 idiac_14, iphycal_14, idetcal_14
+        use recom_config, only: use_burial, use_MEDUSA, ciso
+        use recom_log, only: recom_error, recom_info
 #if defined(__oifs)
         use recom_config, only: use_atbox
-        use recom_log, only: recom_error, recom_info
 #endif
 
         implicit none
@@ -96,6 +97,18 @@ contains
             call recom_abort()
         end if
 #endif
+
+        ! use_burial acts on the internal benthos only: MEDUSA has its own sediment, and the
+        ! 13C/14C benthos pools are not buried yet (their budgets would drift).
+        if (use_burial .and. (use_MEDUSA .or. ciso)) then
+            if (mype == 0) then
+                if (use_MEDUSA) call recom_error('use_burial = .true. together with use_MEDUSA = .true.')
+                if (ciso) call recom_error('use_burial = .true. together with ciso = .true.')
+                call recom_info('burial of the MEDUSA sediment and of the 13C/14C benthos is not implemented')
+                call recom_info('model execution stopped')
+            end if
+            call recom_abort()
+        end if
 
         call initialize_memory(myDim_nod2D + eDim_nod2D, nl, num_tracers)
 
@@ -192,7 +205,7 @@ contains
 
     subroutine initialize_memory(node_size, nl, num_tracers)
         use recom_declarations, only: decayBenthos
-        use recom_glovar, only: GloBenAerFrac
+        use recom_glovar, only: GloBenAerFrac, BenPrev, GloBurial
 
         use recom_glovar, only: GloFeDust, AtmFeInput, GloNDust, AtmNInput, RiverDIN2D, &
                 RiverDON2D, RiverDOC2D, RiverDSi2D, RiverDIC2D, RiverAlk2D, RiverFe, &
@@ -270,6 +283,10 @@ contains
         allocate(alphaCO2(node_size), source=0.d0)
         allocate(GlodecayBenthos(node_size, benthos_num), source=0.d0)
         allocate(GloBenAerFrac(node_size), source=1.d0)
+        ! -1e30: not yet set; the first REcoM call (or the restart) sets it, so the
+        ! first step of a run without BenPrev in the restart buries nothing
+        allocate(BenPrev(node_size, benthos_num), source=-1.d30)
+        allocate(GloBurial(node_size, 3), source=0.d0)
         allocate(Benthos(node_size, benthos_num), source=0.d0)
 
         ! kh 25.03.22 buffer per tracer index
