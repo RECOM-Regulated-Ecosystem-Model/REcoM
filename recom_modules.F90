@@ -539,6 +539,7 @@ module recom_config
     logical :: useRivers = .false.
     logical :: useRivFe = .false. ! river input of Fe
     logical :: useErosion = .false.
+    logical :: UseHydrothermalFe = .false. ! hydrothermal Fe input, derived from the mantle 3He flux
 
     ! This one only activates rivers! And in principle denitrification, but denitrification is
     ! commented out. When set to true, external sources and sinks of
@@ -587,7 +588,7 @@ module recom_config
             Diags, constant_CO2, &
             use_photodamage, &
             restore_alkalinity, useRivers, useRivFe, &
-            useErosion, NitrogenSS, useAeolianN, &
+            useErosion, NitrogenSS, useAeolianN, UseHydrothermalFe, &
             firstyearoffesomcycle, lastyearoffesomcycle, numofCO2cycles, &
             currentCO2cycle, Nmocsy, &
             recom_debug, diag_tiny_clamp, ciso, benthos_num, &
@@ -712,7 +713,11 @@ module recom_config
     logical :: fe_2ligands = .false. ! consider Fe-ligand binding with two ligands
     ! use Fe-ligand parameterisation dependent on DOC and pH (Ye2020)
     logical :: fe_compl_nica = .false.
-    namelist /pairon_chem/ totalligand, ligandStabConst, fe_2ligands, fe_compl_nica
+    ! [(umol Fe/day) / (mol 3He/year)] conversion from mantle 3He flux to Fe flux. A total 3He
+    ! flux of 596 mol/year results in an iron flux of 9.e8 mol Fe/year (with micromol/day)
+    real(kind=wp) :: hydrothermal_fe2he = 4.134d9
+    namelist /pairon_chem/ totalligand, ligandStabConst, fe_2ligands, fe_compl_nica, &
+            hydrothermal_fe2he
     !!------------------------------------------------------------------------------
     !! *** Zooplankton ***
     real(kind=wp) :: graz_max = 2.4d0 ! [mmol N/(m3 * day)] Maximum grazing loss parameter
@@ -1997,6 +2002,8 @@ module REcoM_GloVar
     ! [umol/m2/s] Input/loss of Fe into the ocean from melting/formation of sea ice
     real(kind=wp), allocatable, dimension(:) :: IceFeInput
 #endif /* (__seaice_tracers) */
+    ! [mol 3He/year] Mantle 3He flux, used to calculate the hydrothermal Fe input
+    real(kind=wp), allocatable, dimension(:, :) :: hydrothermal_3he_flux
     ! [umol/m2/s] Includes ice, but is, other than that identlical to GloNDust
     real(kind=wp), allocatable, dimension(:) :: AtmNInput
     ! [uatm] Surface ocean CO2 partial pressure

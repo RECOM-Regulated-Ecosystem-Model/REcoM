@@ -124,7 +124,8 @@ contains
                 diac_14, dic_13, dic_14, eoc_13
 
         use mvars, only: vars_sprac
-        use recom_glovar, only: cosAI
+        use recom_glovar, only: cosAI, hydrothermal_3he_flux
+        use recom_config, only: UseHydrothermalFe, hydrothermal_fe2he
         use recom_extra, only: krill_resp
         use recom_sms_update, only: sms_update_state
         use recom_carbonate_chemistry, only: calculate_carbonate_chemistry
@@ -2626,6 +2627,11 @@ contains
                         PhyCalc, DiaN, DiaC, DiaChl, DiaSi, CoccoN, CoccoC, CoccoChl, PhaeoN, &
                         PhaeoC, PhaeoChl, HetN, HetC, Zoo2N, Zoo2C, MicZooN, MicZooC, DetN, DetC, &
                         DetSi, DetCalc, DetZ2N, DetZ2C, DetZ2Si, DetZ2Calc, DON, EOC, FreeFe)
+
+                if (UseHydrothermalFe) then
+                    sms(k, ife) = sms(k, ife) &
+                            + hydrothermal_3he_flux(k, n) * hydrothermal_fe2he * dt_b
+                end if
 
                 !-------------------------------------------------------------------------------
                 ! DIAGNOSTIC ACCUMULATION INITIALIZATION

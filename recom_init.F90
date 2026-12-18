@@ -197,6 +197,7 @@ contains
 #if defined (__seaice_tracers)
         use recom_glovar, only: IceFeInput
 #endif /* (__seaice_tracers) */
+        use recom_glovar, only: hydrothermal_3he_flux
         use recom_glovar, only: GloFeDust, AtmFeInput, GloNDust, AtmNInput, RiverDIN2D, &
                 RiverDON2D, RiverDOC2D, RiverDSi2D, RiverDIC2D, RiverAlk2D, RiverFe, &
                 ErosionTON2D, ErosionTOC2D, ErosionTSi2D, relax_alk, virtual_alk, cosAI, &
@@ -288,6 +289,7 @@ contains
         ! [1/day] Decay rate of detritus in the benthic layer
         allocate(decayBenthos(benthos_num), source=0.d0)
         allocate(PAR3D(nl - 1, node_size), source=0.d0)
+        allocate(hydrothermal_3he_flux(nl - 1, node_size), source=0.d0)
 
         if (.not. use_atbox) allocate(x_co2atm(node_size), source=0.d0) ! use_atbox: allocated in initialize_ciso
 
