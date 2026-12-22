@@ -125,7 +125,8 @@ contains
 
         use recom_declarations, only: wp, decaybenthos, tracer_ids
         use recom_declarations, only: ben_aer_frac
-        use recom_glovar, only: GloBenAerFrac
+        use recom_glovar, only: GloBenAerFrac, BenPrev, GloBurial
+        use recom_config, only: use_burial, bur_c1, bur_c2, bur_c3, bur_si_frac
         use bio_fluxes_interface, only: bio_fluxes
 
         use recom_config, only: benthos_num, bgc_num, ciso, diags, dust_sol, enable_3zoo2det, &
@@ -209,6 +210,12 @@ contains
         real(kind=wp) :: SW           ! Photosynthetically active shortwave [W/m2]
         real(kind=wp) :: Loc_slp      ! Local sea-level pressure [atm]
         real(kind=wp) :: Sali         ! Surface salinity
+
+        ! Burial (use_burial)
+        real(kind=wp) :: dep_n, dep_c, dep_si ! [mmol m-2] deposited since the last REcoM call
+        real(kind=wp) :: rain_c               ! [mmolC m-2 d-1] C rain onto the benthos
+        real(kind=wp) :: bur_eff              ! [-] burial efficiency of organic C and N
+        real(kind=wp) :: bur_n, bur_c, bur_si ! [mmol m-2] buried in this step
 
 
         ! Flag for annual-event output of isotopic CO2 (has SAVE semantics via initializer)
@@ -388,6 +395,33 @@ contains
             ! Benthic layer state for this column
             !-----------------------------------------------------------------------
             LocBenthos(1:benthos_num) = Benthos(n, 1:benthos_num)
+
+            !-----------------------------------------------------------------------
+            ! Permanent burial (use_burial)
+            !   The deposit since the last REcoM call is Benthos - BenPrev (sinking adds
+            !   to Benthos in oce_timestep_ale, after REcoM). A fraction of it leaves
+            !   the system: organic C and N with the efficiency of Dunne et al. (2007),
+            !   which keeps the C:N of the deposit, Si with bur_si_frac. Calcite is not
+            !   buried. Burial never exceeds the deposit; no deposit, no burial.
+            !-----------------------------------------------------------------------
+            if (use_burial) then
+                if (BenPrev(n, 1) < -1.0e29_wp) BenPrev(n, 1:benthos_num) = LocBenthos(1:benthos_num)
+                dep_n = max(0.0_wp, LocBenthos(1) - BenPrev(n, 1))
+                dep_c = max(0.0_wp, LocBenthos(2) - BenPrev(n, 2))
+                dep_si = max(0.0_wp, LocBenthos(3) - BenPrev(n, 3))
+                rain_c = dep_c * SecondsPerDay / dt
+                bur_eff = bur_c1 + bur_c2 * (rain_c / (bur_c3 + rain_c))**2
+                bur_eff = min(1.0_wp, max(0.0_wp, bur_eff))
+                bur_n = bur_eff * dep_n
+                bur_c = bur_eff * dep_c
+                bur_si = min(1.0_wp, max(0.0_wp, bur_si_frac)) * dep_si
+                LocBenthos(1) = LocBenthos(1) - bur_n
+                LocBenthos(2) = LocBenthos(2) - bur_c
+                LocBenthos(3) = LocBenthos(3) - bur_si
+                GloBurial(n, 1) = bur_n / dt
+                GloBurial(n, 2) = bur_c / dt
+                GloBurial(n, 3) = bur_si / dt
+            end if
 
             !-----------------------------------------------------------------------
             ! H+ first guess from previous time step (used in CO2flux Newton solver)
@@ -636,6 +670,7 @@ contains
             ! Store updated benthic state and decay rates
             !-----------------------------------------------------------------------
             Benthos(n, 1:benthos_num) = LocBenthos(1:benthos_num)
+            if (use_burial) BenPrev(n, 1:benthos_num) = LocBenthos(1:benthos_num)
 
             ! Convert decay rate from [mmol/m2/d] to [mmol/m2/s]
             GlodecayBenthos(n, 1:benthos_num) = &

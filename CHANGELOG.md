@@ -9,6 +9,22 @@ All notable changes to REcoM are listed here. Versions follow
 
 FESOM pins REcoM by release tag.
 
+## [Unreleased]
+
+### Added
+- `use_burial` (`&pavariables`, default `.false.`): permanent burial of the material
+  deposited on the benthos. The deposit is the difference between `Benthos` at a REcoM
+  call and `BenPrev`, the benthos after the previous call; sinking adds to `Benthos` in
+  between. Organic C and N are buried with the efficiency of Dunne et al. (2007),
+  `bur_c1 + bur_c2 * (Fc/(bur_c3 + Fc))**2` with the C rain `Fc` [mmolC m-2 d-1], so the
+  buried material has the C:N of the deposit; biogenic Si with the constant fraction
+  `bur_si_frac`. Calcite is not buried. Burial never exceeds the deposit. New parameters
+  in `&pabenthos_decay_rate`: `bur_c1 = 0.013`, `bur_c2 = 0.53`, `bur_c3 = 7.0`,
+  `bur_si_frac = 0.0`. New fields `BenPrev` (restart) and `GloBurial` (N, C, Si burial
+  [mmol m-2 s-1], output). Stops with an error together with `use_MEDUSA` or `ciso`.
+  Bit-identical when off. Needs FESOM for the restart of `BenPrev` and the output of
+  `GloBurial`; without `BenPrev` in the restart the first step buries nothing.
+
 ## [v3.5.0] - 2026-12-11
 
 ### Removed
